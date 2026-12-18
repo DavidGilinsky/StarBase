@@ -70,8 +70,9 @@ int main() {
         check(C(json::parse(R"({"field":"exposure_s","op":"between","value":[300,600]})"))
                   == "exposure_s BETWEEN 300 AND 600", "range");
         check(C(json::parse(R"({"field":"object","op":"isnull"})")) == "object IS NULL", "isnull");
+        // An object search is matched on the canonical name, as a substring.
         check(C(json::parse(R"({"field":"object","op":"like","value":"NGC%"})"))
-                  == "object LIKE 'NGC%'", "like");
+                  == "(object_canonical LIKE '%NGC%%')", "like");
 
         // ---- logical groups ----
         const std::string andq = C(json::parse(R"({"op":"and","clauses":[
@@ -127,7 +128,7 @@ int main() {
                 "non-numeric injection into a numeric field rejected");
         // A string value with a quote is ESCAPED, not rejected, and stays inert.
         check(contains(C(json::parse(R"({"field":"object","op":"eq","value":"a' OR '1'='1"})")),
-                       "object = 'a\\' OR \\'1\\'=\\'1'"), "string injection is escaped");
+                       "object_canonical = 'a\\' OR \\'1\\'=\\'1'"), "string injection is escaped");
         rejects(R"([1,2,3])", "non-object node rejected");
 
         // ---- against real (empty here) tables: the compiled SQL must execute ----
