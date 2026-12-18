@@ -3,8 +3,8 @@
 // File:          src/names/canon.cpp
 // Purpose:       Implementation of offline target-name canonicalization.
 // Created:       2026-07-25
-// Last Modified: 2026-07-25
-// Version:       0.1.0
+// Last Modified: 2026-12-18
+// Version:       0.2.0
 // License:       GPL-3.0-or-later
 // ---------------------------------------------------------------------------
 #include "canon.hpp"
@@ -158,6 +158,45 @@ bool istarts_with(const std::string& low, const char* prefix) {
     return low.size() >= p.size() && low.compare(0, p.size(), p) == 0;
 }
 
+// A minor planet in the Minor Planet Center's formal form, as its canonical
+// name, or empty when `s` is not one. A numbered minor planet is its number in
+// parentheses, with or without a name after a space: "(433) Eros", "(9202)",
+// "( 00433 )" -> "(433)". The name is dropped so that every way of writing one
+// object agrees; the header's own text stays in the object column. A
+// provisional designation is a year, a space, 2 capital letters and up to 4
+// digits: "2024 AB1", "1999  XS35" -> "1999 XS35". Comets and survey
+// designations are not recognized.
+std::string minor_planet(const std::string& s) {
+    const auto digit = [](char ch) { return std::isdigit(static_cast<unsigned char>(ch)) != 0; };
+    const auto upper = [](char ch) { return ch >= 'A' && ch <= 'Z'; };
+    if (!s.empty() && s[0] == '(') {
+        size_t i = 1;
+        while (i < s.size() && s[i] == ' ') ++i;
+        const size_t first = i;
+        while (i < s.size() && digit(s[i])) ++i;
+        const size_t digits = i - first;
+        if (digits == 0 || digits > 7) return {};
+        const unsigned long number = std::stoul(s.substr(first, digits));
+        while (i < s.size() && s[i] == ' ') ++i;
+        if (i >= s.size() || s[i] != ')' || number == 0) return {};
+        ++i;
+        if (i < s.size() && s[i] != ' ') return {};           // "(433)Eros" is not the form
+        return "(" + std::to_string(number) + ")";
+    }
+    if (s.size() >= 7 && digit(s[0]) && digit(s[1]) && digit(s[2]) && digit(s[3]) && s[4] == ' ') {
+        size_t i = 4;
+        while (i < s.size() && s[i] == ' ') ++i;
+        if (i + 1 >= s.size() || !upper(s[i]) || !upper(s[i + 1])) return {};
+        const std::string letters = s.substr(i, 2);
+        i += 2;
+        const size_t first = i;
+        while (i < s.size() && digit(s[i])) ++i;
+        if (i != s.size() || i - first > 4) return {};
+        return s.substr(0, 4) + " " + letters + s.substr(first);
+    }
+    return {};
+}
+
 }  // namespace
 
 Canon canonicalize(const std::string& raw) {
@@ -167,6 +206,15 @@ Canon canonicalize(const std::string& raw) {
     c.canonical = s;
 
     if (is_placeholder(low)) { c.placeholder = true; return c; }
+
+    // A minor planet, before the catalogs: its catalog is the Minor Planet
+    // Center's, and it has no fixed place for a name service to resolve.
+    if (const std::string mp = minor_planet(s); !mp.empty()) {
+        c.canonical = mp;
+        c.catalog = "MPC";
+        c.changed = c.canonical != raw;
+        return c;
+    }
 
     for (const Rule& rule : rules()) {
         for (const char* alias : rule.aliases) {

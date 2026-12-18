@@ -7,8 +7,8 @@
 //                the common catalog designations and flags non-object
 //                placeholders. Pure: no database, no network.
 // Created:       2026-07-25
-// Last Modified: 2026-07-25
-// Version:       0.1.0
+// Last Modified: 2026-12-18
+// Version:       0.2.0
 // License:       GPL-3.0-or-later
 // ---------------------------------------------------------------------------
 #pragma once
@@ -29,7 +29,10 @@ struct Canon {
 // UGC, PGC, Arp, Abell, Sh2, LBN, LDN, Cr, Mel, vdB, Ced, B, Caldwell), inserts
 // the standard acronym/number spacing, and leaves anything it does not
 // recognize unchanged (never a hard failure). Placeholder values resolve with
-// placeholder=true and the name unchanged.
+// placeholder=true and the name unchanged. A minor planet in the Minor Planet
+// Center's formal form resolves with catalog "MPC": "(433) Eros" and "(433)"
+// both to "(433)", and "2024 AB1" to itself. Its place on the sky changes, so
+// callers must not send one to a name service for coordinates.
 Canon canonicalize(const std::string& raw);
 
 // All equivalent canonical designations for a raw name, in the CDS written form.

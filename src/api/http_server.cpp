@@ -1485,6 +1485,8 @@ void HttpServer::Impl::routes() {
             json out = json::array();
             for (const auto& raw : names) {
                 if (starbase::names::canonicalize(raw).placeholder) { out.push_back({{"raw", raw}, {"skipped", "placeholder"}}); continue; }
+                // A minor planet moves: Sesame has no place to give for it.
+                if (starbase::names::canonicalize(raw).catalog == "MPC") { out.push_back({{"raw", raw}, {"skipped", "minor planet"}}); continue; }
                 const auto sr = starbase::names::sesame_resolve(raw, cfg.sesame_url);
                 if (sr.ok) {
                     d.exec("INSERT INTO object_names (raw, canonical, ra_deg, dec_deg, otype, source, placeholder) VALUES ('" +
