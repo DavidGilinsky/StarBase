@@ -74,7 +74,8 @@ int main() {
 
         const auto reg = idx::EquipmentRegistry::load(d);
         check(reg.default_site_id.has_value(), "default site loaded");
-        check(reg.default_site_offset_h == -7.0, "default site offset is -7 (Phoenix)");
+        // The example registry's site is an invented one on UTC.
+        check(reg.default_site_offset_h == 0.0, "default site offset is the example site's, 0");
         check(!reg.rigs.empty(), "rigs loaded");
 
         idx::EquipmentResolver r(reg);
