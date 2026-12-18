@@ -53,6 +53,30 @@ int main() {
     eq("barnard 33", "B 33");
     eq("ngc7000a", "NGC 7000A");  // trailing component letter, uppercased
 
+    // ---- minor planets, in the Minor Planet Center's formal form ----
+    eq("(433) Eros", "(433)");
+    eq("(433)", "(433)");
+    eq("( 00433 )  Eros", "(433)");
+    eq("(9202)", "(9202)");
+    eq("(1036) Ganymed", "(1036)");
+    eq("2024 AB1", "2024 AB1");
+    eq("1999  XS35", "1999 XS35");
+    eq("2003 UB", "2003 UB");
+    {
+        auto c = n::canonicalize("(433) Eros");
+        check(c.catalog == "MPC" && c.changed && !c.placeholder, "a numbered minor planet's catalog is MPC");
+        check(n::canonicalize("2024 AB1").catalog == "MPC", "a provisional designation's catalog is MPC");
+        check(n::designations("(433) Eros") == std::vector<std::string>{"(433)"}, "a minor planet has 1 designation");
+        // Not the formal form: left as written, with no catalog.
+        for (const char* other : {"433", "433 Eros", "(0)", "(abc)", "(433)Eros", "2024 ab1", "2024 A1",
+                                  "2024AB1", "1234 ABCD", "C/2023 A3", "(12345678)", "2024 AB12345"}) {
+            auto o = n::canonicalize(other);
+            check(o.catalog != "MPC", std::string("not a minor planet: ") + other);
+        }
+        // The catalogs are untouched by it.
+        check(n::canonicalize("M 31").catalog == "M" && n::canonicalize("IC 342").catalog == "IC", "catalogs unchanged");
+    }
+
     // ---- catalog reported, changed flag ----
     {
         auto c = n::canonicalize("m31");
